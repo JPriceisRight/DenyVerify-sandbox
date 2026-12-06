@@ -1,503 +1,698 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DenyVerify Sandbox | Human-in-the-Loop SNF Claim Audit Engine</title>
-<style>
-:root {
---bg-obsidian: #060b0c;
---bg-panel: #0c1719;
---bg-card: #102023;
---border-teal: #183a40;
---tiffany: #0ABA B5;
---tiffany-dim: rgba(10, 186, 181, 0.14);
---tiffany-glow: rgba(10, 186, 181, 0.35);
---text-main: #eef7f7;
---text-muted: #93b0b3;
---amber: #f5b041;
---emerald: #2ecc71;
---coral: #ff6b6b;
-}
-* {
-box-sizing: border-box;
-margin: 0;
-padding: 0;
-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-}
-body {
-background: radial-gradient(circle at top right, #0d2629 0%, var(--bg-obsidian) 55%);
-color: var(--text-main);
-line-height: 1.55;
-min-height: 100vh;
-padding: 2rem 1rem;
-}
-.container {
-max-width: 1100px;
-margin: 0 auto;
-}
-header {
-margin-bottom: 2.5rem;
-border-bottom: 1px solid var(--border-teal);
-padding-bottom: 1.5rem;
-}
-.badge-group {
-display: flex;
-gap: 0.75rem;
-margin-bottom: 1rem;
-flex-wrap: wrap;
-}
-.badge {
-font-size: 0.75rem;
-font-weight: 600;
-text-transform: uppercase;
-letter-spacing: 0.05em;
-padding: 0.30.25rem 0.5rem;
-background: var(--bg-panel);
-color: var(--tiffany);
-border: 1px solid var(--border-teal);
-border-radius: 4px;
-}
-.badge-gold {
-background: rgba(245, 176, 65, 0.1);
-color: var(--amber);
-border-color: rgba(245, 176, 65, 0.3);
-}
-h1 {
-font-size: clamp(1.8rem, 4vw, 2.75rem);
-font-weight: 700;
-letter-spacing: -0.02em;
-margin-bottom: 0.5rem;
-background: linear-gradient(135deg, #ffffff 0%, var(--tiffany) 100%);
--webkit-background-clip: text;
--webkit-text-fill-color: transparent;
-}
-.subtitle {
-color: var(--text-muted);
-font-size: 1.1rem;
-max-width: 700px;
-}
-.audit-studio {
-display: grid;
-grid-template-columns: 1fr 1fr;
-gap: 2rem;
-align-items: start;
-}
-@media (max-width: 868px) {
-.audit-studio {
-grid-template-columns: 1fr;
-}
-}
-.panel {
-background: var(--bg-panel);
-border: 1px solid var(--border-teal);
-border-radius: 12px;
-padding: 1.75rem;
-box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-}
-.panel-header {
-display: flex;
-justify-content: space-between;
-align-items: center;
-margin-bottom: 1.5rem;
-padding-bottom: 1rem;
-border-bottom: 1px solid var(--border-teal);
-}
-.panel-title {
-font-size: 1.25rem;
-font-weight: 600;
-color: var(--tiffany);
-display: flex;
-align-items: center;
-gap: 0.5rem;
-}
-.pill-counter {
-background: var(--bg-obsidian);
-color: var(--text-muted);
-font-size: 0.85rem;
-padding: 0.25rem 0.75rem;
-border-radius: 20px;
-border: 1px solid var(--border-teal);
-}
-.evidence-list {
-display: flex;
-flex-direction: column;
-gap: 1rem;
-}
-.evidence-card {
-background: var(--bg-card);
-border-left: 3px solid var(--tiffany);
-border-radius: 0 8px 8px 0;
-padding: 1.25rem;
-transition: all 0.2s ease;
-}
-.evidence-card.flagged {
-border-left-color: var(--coral);
-}
-.evidence-card.verified {
-border-left-color: var(--emerald);
-}
-.evidence-meta {
-display: flex;
-justify-content: space-between;
-font-size: 0.85rem;
-color: var(--text-muted);
-margin-bottom: 0.5rem;
-}
-.evidence-source {
-font-weight: 600;
-color: var(--text-main);
-}
-.evidence-content {
-font-size: 0.95rem;
-margin-bottom: 0.75rem;
-}
-.tag-group {
-display: flex;
-gap: 0.5rem;
-flex-wrap: wrap;
-}
-.tag {
-font-size: 0.75rem;
-padding: 0.15rem 0.5rem;
-border-radius: 4px;
-background: var(--bg-obsidian);
-border: 1px solid var(--border-teal);
-}
-.tag-coral { color: var(--coral); border-color: rgba(255,107,107,0.2); }
-.tag-emerald { color: var(--emerald); border-color: rgba(46,204,113,0.2); }
-.attestation-box {
-background: linear-gradient(135deg, var(--tiffany-dim) 0%, transparent 100%);
-border: 1px solid var(--tiffany);
-border-radius: 8px;
-padding: 1.5rem;
-margin-top: 1.5rem;
-}
-.form-group {
-display: flex;
-flex-direction: column;
-gap: 1rem;
-margin-bottom: 1.5rem;
-}
-.checkbox-label {
-display: flex;
-align-items: flex-start;
-gap: 0.75rem;
-font-size: 0.9rem;
-cursor: pointer;
-line-height: 1.4;
-}
-.checkbox-label input {
-margin-top: 0.2rem;
-accent-color: var(--tiffany);
-}
-.input-field {
-background: var(--bg-obsidian);
-border: 1px solid var(--border-teal);
-border-radius: 6px;
-padding: 0.75rem 1rem;
-color: var(--text-main);
-font-size: 0.95rem;
-width: 100%;
-}
-.input-field:focus {
-outline: none;
-border-color: var(--tiffany);
-box-shadow: 0 0 0 2px var(--tiffany-glow);
-}
-.btn-submit {
-background: var(--tiffany);
-color: var(--bg-obsidian);
-font-weight: 700;
-border: none;
-border-radius: 6px;
-padding: 1rem;
-width: 100%;
-cursor: pointer;
-font-size: 1rem;
-transition: all 0.2s ease;
-display: flex;
-justify-content: center;
-align-items: center;
-gap: 0.5rem;
-}
-.btn-submit:hover:not(:disabled) {
-filter: brightness(1.1);
-box-shadow: 0 0 15px var(--tiffany-glow);
-}
-.btn-submit:disabled {
-opacity: 0.5;
-cursor: not-allowed;
-filter: grayscale(1);
-}
-.audit-results {
-background: var(--bg-card);
-border-radius: 8px;
-padding: 1.5rem;
-display: flex;
-flex-direction: column;
-gap: 1.5rem;
-}
-.metric-grid {
-display: grid;
-grid-template-columns: 1fr 1fr;
-gap: 1rem;
-}
-.metric-card {
-background: var(--bg-obsidian);
-padding: 1rem;
-border-radius: 6px;
-border: 1px solid var(--border-teal);
-}
-.metric-value {
-font-size: 1.5rem;
-font-weight: 700;
-color: var(--tiffany);
-}
-.log-stream {
-background: var(--bg-obsidian);
-border: 1px solid var(--border-teal);
-border-radius: 6px;
-padding: 1rem;
-font-family: monospace;
-font-size: 0.85rem;
-height: 250px;
-overflow-y: auto;
-color: var(--text-muted);
-display: flex;
-flex-direction: column;
-gap: 0.5rem;
-}
-.log-entry {
-display: flex;
-gap: 0.5rem;
-}
-.log-time { color: var(--text-muted); opacity: 0.6; }
-.log-msg-teal { color: var(--tiffany); }
-.log-msg-coral { color: var(--coral); }
-.log-msg-emerald { color: var(--emerald); }
-.status-badge {
-display: inline-flex;
-align-items: center;
-gap: 0.5rem;
-padding: 0.39rem 0.75rem;
-border-radius: 20px;
-font-size: 0.85rem;
-font-weight: 600;
-}
-.status-locked {
-background: rgba(238, 247, 247, 0.05);
-border: 1px solid var(--border-teal);
-color: var(--text-muted);
-}
-.status-unlocked {
-background: rgba(46, 204, 113, 0.15);
-border: 1px solid var(--emerald);
-color: var(--emerald);
-}
-.pulse-dot {
-width: 8px;
-height: 8px;
-background-color: var(--emerald);
-border-radius: 50%;
-display: inline-block;
-box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7);
-animation: pulse 2s infinite;
-}
-@keyframes pulse {
-0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7); }
-70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(46, 204, 113, 0); }
-100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(46, 204, 113, 0); }
-}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DenyVerify.tech | Interactive Medicare Advantage &amp; SNF Denial Audit Sandbox</title>
+    <style>
+        :root {
+            --bg-obsidian: #060b0c;
+            --bg-panel: #0b1517;
+            --bg-card: #101f22;
+            --bg-card-hover: #14282c;
+            --border-teal: #183a40;
+            --tiffany: #0ABAB5;
+            --tiffany-dim: rgba(10, 186, 181, 0.14);
+            --tiffany-glow: rgba(10, 186, 181, 0.35);
+            --text-main: #eef7f7;
+            --text-muted: #93b0b3;
+            --amber: #f5b041;
+            --amber-dim: rgba(245, 176, 65, 0.12);
+            --emerald: #2ecc71;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at top right, #0d2629 0%, var(--bg-obsidian) 55%);
+            color: var(--text-main);
+            line-height: 1.55;
+            min-height: 100vh;
+            padding: 1.5rem 1.25rem 3rem;
+        }
+
+        .container {
+            max-width: 1180px;
+            margin: 0 auto;
+        }
+
+        /* Top Navigation Bar */
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            padding-bottom: 1.25rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-teal);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .brand-logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            background: var(--tiffany);
+            color: var(--bg-obsidian);
+            font-weight: 800;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            letter-spacing: -0.02em;
+        }
+
+        .brand-name {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .brand-name span {
+            color: var(--tiffany);
+        }
+
+        .brand-sub {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .nav-badges {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .pill {
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 0.35rem 0.8rem;
+            border-radius: 999px;
+            border: 1px solid var(--tiffany);
+            color: var(--tiffany);
+            background: var(--tiffany-dim);
+            text-decoration: none;
+        }
+
+        .pill-link {
+            border-color: var(--border-teal);
+            color: var(--text-main);
+            background: var(--bg-panel);
+            transition: border-color 0.2s ease;
+        }
+
+        .pill-link:hover {
+            border-color: var(--tiffany);
+            color: var(--tiffany);
+        }
+
+        /* Hero Section */
+        .hero {
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: clamp(1.75rem, 4vw, 2.65rem);
+            font-weight: 800;
+            line-height: 1.18;
+            letter-spacing: -0.02em;
+            color: var(--text-main);
+            margin-bottom: 0.85rem;
+        }
+
+        h1 .accent {
+            color: var(--tiffany);
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1rem;
+            max-width: 780px;
+        }
+
+        /* Main Split Layout */
+        .audit-studio {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            align-items: start;
+        }
+
+        @media (max-width: 900px) {
+            .audit-studio {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-teal);
+            border-radius: 14px;
+            padding: 1.5rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .panel-title {
+            font-size: 0.88rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--tiffany);
+        }
+
+        .panel-status {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .panel-status.hold {
+            color: var(--amber);
+            font-weight: 600;
+        }
+
+        .panel-status.ready {
+            color: var(--emerald);
+            font-weight: 600;
+        }
+
+        /* Claim Selector Cards */
+        .claim-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .claim-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-teal);
+            border-radius: 10px;
+            padding: 1rem 1.15rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .claim-card:hover {
+            background: var(--bg-card-hover);
+        }
+
+        .claim-card.active {
+            border-color: var(--tiffany);
+            background: rgba(10, 186, 181, 0.08);
+            box-shadow: 0 0 0 1px var(--tiffany-glow);
+        }
+
+        .claim-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--tiffany);
+            margin-bottom: 0.35rem;
+        }
+
+        .claim-title {
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 0.25rem;
+        }
+
+        .claim-desc {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* Packet Preview Box */
+        .packet-preview {
+            background: var(--bg-obsidian);
+            border: 1px solid var(--border-teal);
+            border-radius: 10px;
+            padding: 1rem 1.15rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .preview-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: var(--tiffany);
+            margin-bottom: 0.75rem;
+        }
+
+        .preview-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.85rem;
+        }
+
+        .meta-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 0.15rem;
+        }
+
+        .meta-val {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        /* Buttons */
+        .btn-primary {
+            width: 100%;
+            background: var(--tiffany);
+            color: var(--bg-obsidian);
+            border: none;
+            border-radius: 8px;
+            padding: 0.9rem 1rem;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: filter 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.08);
+            box-shadow: 0 0 16px var(--tiffany-glow);
+        }
+
+        /* Right Panel: Awaiting & Results */
+        .awaiting-box {
+            background: var(--bg-card);
+            border: 1px dashed var(--border-teal);
+            border-radius: 10px;
+            padding: 2.25rem 1.5rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.92rem;
+        }
+
+        .awaiting-box strong {
+            color: var(--text-main);
+        }
+
+        .audit-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .step-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-teal);
+            border-radius: 10px;
+            padding: 1rem 1.15rem;
+        }
+
+        .step-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--tiffany);
+            margin-bottom: 0.45rem;
+        }
+
+        .step-card p {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .step-card ul {
+            padding-left: 1.15rem;
+            font-size: 0.86rem;
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        /* Human Gate */
+        .gate-box {
+            background: var(--amber-dim);
+            border: 1px solid var(--amber);
+            border-radius: 10px;
+            padding: 1.15rem;
+        }
+
+        .gate-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--amber);
+            margin-bottom: 0.4rem;
+        }
+
+        .gate-desc {
+            font-size: 0.84rem;
+            color: var(--text-muted);
+            margin-bottom: 0.9rem;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.65rem;
+            font-size: 0.86rem;
+            color: var(--text-main);
+            cursor: pointer;
+            margin-bottom: 1rem;
+        }
+
+        .checkbox-label input {
+            margin-top: 0.22rem;
+            accent-color: var(--tiffany);
+        }
+
+        .btn-approve {
+            background: transparent;
+            border: 1px solid var(--tiffany);
+            color: var(--tiffany);
+            border-radius: 8px;
+            padding: 0.7rem 1rem;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-approve:not(:disabled) {
+            background: var(--tiffany);
+            color: var(--bg-obsidian);
+        }
+
+        .btn-approve:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .approved-banner {
+            margin-top: 0.85rem;
+            padding: 0.8rem 1rem;
+            border-radius: 8px;
+            background: rgba(46, 204, 113, 0.14);
+            border: 1px solid var(--emerald);
+            color: var(--emerald);
+            font-size: 0.86rem;
+            font-weight: 600;
+        }
+
+        /* Footer */
+        footer {
+            margin-top: 2.5rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--border-teal);
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        footer strong {
+            color: var(--text-main);
+        }
+
+        footer a {
+            color: var(--tiffany);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
 </head>
 <body>
-<div class="container">
-<header>
-<div class="badge-group">
-<span class="badge">Human-in-the-Loop Architecture</span>
-<span class="badge">CMS-0057-F Aligned</span>
-<span class="badge badge-gold">Patent Pending</span>
-</div>
-<h1>Audit Medicare Advantage denials against CMS rules—never auto-submit without human clinical sign-off.</h1>
-<p class="subtitle">Built for Skilled Nursing Facilities (SNFs) and post-acute care teams preparing for 2027 interoperability rails. Select a synthetic denial packet below to test DenyVerify's regulatory evidence mapping and mandatory clinician verification gate.</p>
-</header>
-<main class="audit-studio">
-<section class="panel">
-<div class="panel-header">
-<h2 class="panel-title">1. Synthesized Clinical & Billing Evidence</h2>
-<span class="pill-counter" id="evidence-count">3 items</span>
-</div>
-<div class="evidence-list" id="evidence-list">
-<div class="evidence-card flagged" id="evidence-1">
-<div class="evidence-meta">
-<span class="evidence-source">OMIG AUDIT FINDING (2024-11-29)</span>
-<span class="evidence-id">ID: EVID-9921</span>
-</div>
-<div class="evidence-content">
-Attending physician documented "Patient requires ongoing skilled PT/OT transition support" at 11:42 AM. Concurrent billing department entry coded routine maintenance therapy, triggering immediate CARC 50 / MA SNF Cut-Off.
-</div>
-<div class="tag-group">
-<span class="tag tag-coral">Mismatch</span>
-<span class="tag">Skilled Therapy</span>
-</div>
-</div>
-<div class="evidence-card verified" id="evidence-2">
-<div class="evidence-meta">
-<span class="evidence-source">CERNER EHR WORKSTATION AUDIT LOG</span>
-<span class="evidence-id">ID: EVID-3304</span>
-</div>
-<div class="evidence-content">
-Automated medication reconciliation module updated daily dosage of Lisinopril to 20mg. Pharmacy claims portal reflects concurrent 10mg dispensing history without concurrent dose-change authorization.
-</div>
-<div class="tag-group">
-<span class="tag tag-emerald">Reconciled</span>
-<span class="tag">Pharmacology</span>
-</div>
-</div>
-<div class="evidence-card flagged" id="evidence-3">
-<div class="evidence-meta">
-<span class="evidence-source">EPIC MYCHART PORTAL TIMESTAMP</span>
-<span class="evidence-id">ID: EVID-1044</span>
-</div>
-<div class="evidence-content">
-Retrospective amendment appended to Progress Note dated two weeks prior. Audit trail confirms primary diagnosis code F33.1 (Major Depressive Disorder) inserted post-discharge without documented clinical screening assessment.
-</div>
-<div class="tag-group">
-<span class="tag tag-coral">Unauthorized</span>
-<span class="tag">Diagnostic Coding</span>
-</div>
-</div>
-</div>
-</section>
-<section class="panel">
-<div class="panel-header">
-<h2 class="panel-title">2. Mandated Human Clinician Attestation Gate</h2>
-<span id="status-container"><span class="status-badge status-locked">Locked</span></span>
-</div>
-<div class="attestation-box">
-<form id="attestation-form">
-<div class="form-group">
-<label class="checkbox-label">
-<input type="checkbox" id="attest-verify" required>
-<span>I attest I am a licensed healthcare clinician acting as an authorized human reviewer. I have affirmatively verified the underlying SNF clinical records against the assertion of mismatch.</span>
-</label>
-<label class="checkbox-label">
-<input type="checkbox" id="attest-compliance" required>
-<span>I authorize the generation and automated transmission of the Level 1 Redetermination Packet in strict alignment with CMS-0057-F interoperability standards.</span>
-</label>
-</div>
-<div class="form-group">
-<input type="text" id="clinician-name" class="input-field" placeholder="Full Professional Name & Title (e.g., Jane Doe, RN, BSN)" required autocomplete="name">
-<input type="text" id="license-number" class="input-field" placeholder="Professional License Number & State" required>
-</div>
-<button type="submit" id="submit-btn" class="btn-submit" disabled>
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-<span>Approve & Generate Clinician-Signed Appeal Packet</span>
-</button>
-</form>
-</div>
-<div class="audit-results" style="margin-top: 2rem;">
-<h3 style="font-size: 1rem; color: var(--text-muted);">Real-Time Regulatory Compliance Engine</h3>
-<div class="metric-grid">
-<div class="metric-card">
-<div style="font-size: 0.75rem; color: var(--text-muted);">ACTIVE COMPLIANCE MANDATE</div>
-<div class="metric-value" style="font-size: 1.1rem; margin-top: 0.25rem;">CMS-0057-F Ready</div>
-</div>
-<div class="metric-card">
-<div style="font-size: 0.75rem; color: var(--text-muted);">AUDIT MODE</div>
-<div class="metric-value" style="font-size: 1.1rem; margin-top: 0.25rem; color: var(--tiffany);">Human-in-the-Loop</div>
-</div>
-</div>
-<div>
-<div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem;">DETERMINISTIC VERIFICATION STREAM</div>
-<div class="log-stream" id="log-stream">
-<div class="log-entry">
-<span class="log-time">[09:42:01]</span>
-<span class="log-msg-teal">Initializing DenyVerify verification engine...</span>
-</div>
-<div class="log-entry">
-<span class="log-time">[09:42:02]</span>
-<span class="log-msg-teal">Ingested 3 synthetic evidence artifacts. Parsed FHIR JSON payloads.</span>
-</div>
-<div class="log-entry">
-<span class="log-time">[09:42:02]</span>
-<span class="log-msg-coral">EVID-9921: Triggered CARC 50 mismatch flag. Routine maintenance conflict detected.</span>
-</div>
-<div class="log-entry">
-<span class="log-time">[09:42:02]</span>
-<span class="log-msg-emerald">EVID-3304: Lisinopril 20mg dosage change reconciled with EMR workstation logs.</span>
-</div>
-<div class="log-entry">
-<span class="log-time">[09:42:02]</span>
-<span class="log-msg-coral">EVID-1044: Unauthorized diagnostic code F33.1 insertion flagged. No screening assessment.</span>
-</div>
-<div class="log-entry">
-<span class="log-time">[09:42:03]</span>
-<span class="log-msg-teal">System state: WAITING_FOR_CLINICIAN_ATTESTATION. Appeal generation locked.</span>
-</div>
-</div>
-</div>
-</div>
-</section>
-</main>
-</div>
-<script>
-const form = document.getElementById('attestation-form');
-const checkboxes = form.querySelectorAll('input[type="checkbox"]');
-const submitBtn = document.getElementById('submit-btn');
-const statusContainer = document.getElementById('status-container');
-const logStream = document.getElementById('log-stream');
-const evidenceCount = document.getElementById('evidence-count');
-function updateButtonState() {
-const allChecked = Array.from(checkboxes).every(cb => cb.checked);
-const nameFilled = document.getElementById('clinician-name').value.trim() !== '';
-const licenseFilled = document.getElementById('license-number').value.trim() !== '';
-submitBtn.disabled = !(allChecked && nameFilled && licenseFilled);
-}
-form.addEventListener('input', updateButtonState);
-function appendLog(msg, type = 'teal') {
-const now = new Date();
-const timeStr = [${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}];
-const entry = document.createElement('div');
-entry.className = 'log-entry';
-entry.innerHTML = <span class="log-time">${timeStr}</span><span class="log-msg-${type}">${msg}</span>;
-logStream.appendChild(entry);
-logStream.scrollTop = logStream.scrollHeight;
-}
-form.addEventListener('submit', function(e) {
-e.preventDefault();
-submitBtn.disabled = true;
-submitBtn.innerHTML = <span>Processing & Encrypting Packet...</span>;
-appendLog('CLINICIAN ATTESTATION RECEIVED & CRYPTOGRAPHICALLY BOUND.', 'emerald');
-setTimeout(() => {
-appendLog('Generating CMS-0057-F Level 1 Redetermination Packet JSON...', 'teal');
-}, 1000);
-setTimeout(() => {
-appendLog('Package compiled. Validating schema against payer endpoint requirements...', 'teal');
-}, 2000);
-setTimeout(() => {
-statusContainer.innerHTML = <span class="status-badge status-unlocked"><span class="pulse-dot"></span>Unlocked & Ready for Submission</span>;
-submitBtn.style.display = 'none';
-const successNotice = document.createElement('div');
-successNotice.style.cssText = background: rgba(46, 204, 113, 0.15); border: 1px solid var(--emerald); color: var(--emerald); padding: 1rem; border-radius: 6px; margin-top: 1rem; font-size: 0.95rem; font-weight: 500; text-align: center; animation: fadeIn 0.5s ease;;
-successNotice.innerHTML = ✅ <strong>Packet Locked & Authorized.</strong> Clinician signature verified. Exported ready for submission to Medicare Advantage Administrative Law Judge portal.;
-const style = document.createElement('style');
-style.textContent = @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } };
-document.head.appendChild(style);
-form.appendChild(successNotice);
-appendLog('APPEAL PACKET SUCCESSFULLY GENERATED AND SECURED.', 'emerald');
-}, 3000);
-});
-// Add an interactive touch to the evidence cards
-document.querySelectorAll('.evidence-card').forEach((card, index) => {
-card.addEventListener('click', () => {
-const id = card.querySelector('.evidence-id').innerText;
-const source = card.querySelector('.evidence-source').innerText;
-appendLog(Inspected artifact ${id} (${source}). Data integrity verified., 'teal');
-});
-});
-</script>
+    <div class="container">
+        <nav class="topbar">
+            <div class="brand">
+                <div class="brand-logo">DV</div>
+                <div>
+                    <div class="brand-name">Deny<span>Verify</span>.tech</div>
+                    <div class="brand-sub">Interactive Medicare Advantage &amp; SNF Denial Audit Sandbox</div>
+                </div>
+            </div>
+            <div class="nav-badges">
+                <span class="pill">Human-in-the-Loop Architecture</span>
+                <span class="pill">CMS-0057-F Aligned</span>
+                <a href="https://denyverify.com" class="pill pill-link" target="_blank" rel="noopener">Main Site &rarr;</a>
+            </div>
+        </nav>
+
+        <header class="hero">
+            <h1>Audit Medicare Advantage denials against <span class="accent">CMS rules</span>&mdash;never auto-submit without <span class="accent">human clinical sign-off.</span></h1>
+            <p class="subtitle">Built for Skilled Nursing Facilities (SNFs) and post-acute care teams preparing for 2027 interoperability rails. Select a synthetic denial packet below to test DenyVerify's regulatory evidence mapping and mandatory clinician verification gate.</p>
+        </header>
+
+        <main class="audit-studio">
+            <!-- Left Panel: Synthetic Claim Selector -->
+            <section class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">1. Select Synthetic SNF Denial</h2>
+                    <span class="panel-status">Zero PHI / Demo Data</span>
+                </div>
+
+                <div class="claim-list" id="claim-list"></div>
+
+                <div class="packet-preview">
+                    <div class="preview-label">SYNTHETIC CLAIM PACKET PREVIEW</div>
+                    <div class="preview-grid">
+                        <div>
+                            <div class="meta-label">Claim ID</div>
+                            <div class="meta-val" id="prev-id"></div>
+                        </div>
+                        <div>
+                            <div class="meta-label">At-Risk Revenue</div>
+                            <div class="meta-val" id="prev-rev"></div>
+                        </div>
+                        <div>
+                            <div class="meta-label">Denial Reason</div>
+                            <div class="meta-val" id="prev-reason"></div>
+                        </div>
+                        <div>
+                            <div class="meta-label">Payer Type</div>
+                            <div class="meta-val" id="prev-payer"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn-primary" id="run-audit-btn">Run CMS Policy &amp; Evidence Audit</button>
+            </section>
+
+            <!-- Right Panel: Regulatory Audit & Human Sign-Off Gate -->
+            <section class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">2. Regulatory Audit &amp; Human Sign-Off Gate</h2>
+                    <span class="panel-status" id="gate-status">Awaiting Run</span>
+                </div>
+
+                <div id="audit-output">
+                    <div class="awaiting-box">
+                        Select a synthetic SNF claim on the left and click <strong>Run CMS Policy &amp; Evidence Audit</strong> to inspect the regulatory breakdown and human verification workflow.
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <div><strong>DenyVerify</strong> &bull; A <strong>Price Royalty Publishing LLC</strong> Health Tech Ecosystem Initiative (alongside EMRVerify &amp; EMTVerify)</div>
+            <div>Patent Pending (4 USPTO Provisional Filings) &bull; <a href="https://denyverify.com" target="_blank" rel="noopener">denyverify.com</a></div>
+        </footer>
+    </div>
+
+    <script>
+        const claims = [
+            {
+                id: "SYN-SNF-2026-8841",
+                code: "CARC 50 / MA SNF Cut-Off",
+                amount: "$11,480.00 (Days 15–28)",
+                title: "Premature SNF Skilled PT/OT Termination",
+                desc: "Medicare Advantage plan terminated Part A SNF stay on Day 14 citing 'plateau in functional gains.'",
+                reason: "CARC 50 / RARC N56 (Medical Necessity)",
+                payer: "Medicare Advantage HMO (Demo)",
+                citation: "42 CFR § 409.32 & Medicare Benefit Policy Manual Ch. 8 § 30.2.2 (Jimmo v. Sebelius Maintenance Standard)",
+                defensibility: [
+                    "Payer denial relies on an improper 'improvement standard' rather than skilled care necessity.",
+                    "PT/OT daily treatment logs document complex gait training and fall-risk stabilization requiring licensed therapist oversight.",
+                    "CMS-0057-F Transparency Check: Payer notice omitted specific clinical criteria used to override treating physician orders."
+                ],
+                attachments: [
+                    "Physician certification & recertification signed for Days 15–28",
+                    "MDS 3.0 Section GG functional mobility & balance scores attached",
+                    "Skilled PT/OT progress notes demonstrating safety-critical clinical complexity"
+                ]
+            },
+            {
+                id: "SYN-SNF-2026-4109",
+                code: "CARC 197 / Retro-Denial",
+                amount: "$6,920.00 (Days 1–10)",
+                title: "Post-Acute Hospital-to-SNF Authorization Mismatch",
+                desc: "Claim denied for missing prior authorization despite urgent weekend hospital discharge transfer.",
+                reason: "CARC 197 (Precertification/Authorization Absent)",
+                payer: "Medicare Advantage PPO (Demo)",
+                citation: "42 CFR § 422.100 & CMS-4201-F Prior Authorization Continuity of Care Rules",
+                defensibility: [
+                    "Acute hospital discharge occurred Saturday 18:40; SNF submitted portal authorization request within 1 business day.",
+                    "Payer failed to provide 24/7 urgent post-acute authorization turnaround as required under MA access standards.",
+                    "CMS-0057-F Transparency Check: Portal submission timestamp and fax fallback receipt are verified in audit log."
+                ],
+                attachments: [
+                    "Acute hospital discharge summary & physician SNF transfer orders",
+                    "Timestamped payer portal submission & confirmation receipt",
+                    "SNF admission nursing assessment confirming skilled level of care"
+                ]
+            },
+            {
+                id: "SYN-SNF-2026-7732",
+                code: "CARC 97 / Bundled Service",
+                amount: "$4,350.00",
+                title: "Complex Stage III Wound Care Unbundling Dispute",
+                desc: "Specialized negative-pressure wound care supplies & daily skilled nursing assessment denied as routine.",
+                reason: "CARC 97 (Benefit Included in Another Service)",
+                payer: "Medicare Advantage D-SNP (Demo)",
+                citation: "42 CFR § 409.33(b)(5) & Medicare Benefit Policy Manual Ch. 8 § 30.3 (Skilled Wound Care)",
+                defensibility: [
+                    "Stage III sacral pressure ulcer with tunneling requires daily licensed RN assessment and negative-pressure dressing changes.",
+                    "Documentation confirms wound dimensions and exudate level exceed routine custodial dressing care.",
+                    "CMS-0057-F Transparency Check: Payer bundling edit conflicts with contracted carved-out wound therapy schedule."
+                ],
+                attachments: [
+                    "Weekly wound measurements & photographic progression log",
+                    "Daily RN wound treatment administration records (TAR)",
+                    "Attending physician order for negative-pressure wound therapy"
+                ]
+            }
+        ];
+
+        let selectedIndex = 0;
+
+        const claimListEl = document.getElementById("claim-list");
+        const runAuditBtn = document.getElementById("run-audit-btn");
+        const auditOutputEl = document.getElementById("audit-output");
+        const gateStatusEl = document.getElementById("gate-status");
+
+        function renderClaims() {
+            claimListEl.innerHTML = "";
+            claims.forEach((claim, idx) => {
+                const card = document.createElement("div");
+                card.className = "claim-card" + (idx === selectedIndex ? " active" : "");
+                card.innerHTML = `
+                    <div class="claim-top">
+                        <span>${claim.code}</span>
+                        <span>${claim.amount}</span>
+                    </div>
+                    <div class="claim-title">${claim.title}</div>
+                    <div class="claim-desc">${claim.desc}</div>
+                `;
+                card.addEventListener("click", () => {
+                    selectedIndex = idx;
+                    renderClaims();
+                    renderPreview();
+                    resetAuditOutput();
+                });
+                claimListEl.appendChild(card);
+            });
+        }
+
+        function renderPreview() {
+            const c = claims[selectedIndex];
+            document.getElementById("prev-id").textContent = c.id;
+            document.getElementById("prev-rev").textContent = c.amount;
+            document.getElementById("prev-reason").textContent = c.reason;
+            document.getElementById("prev-payer").textContent = c.payer;
+        }
+
+        function resetAuditOutput() {
+            gateStatusEl.textContent = "Awaiting Run";
+            gateStatusEl.className = "panel-status";
+            runAuditBtn.textContent = "Run CMS Policy & Evidence Audit";
+            auditOutputEl.innerHTML = `
+                <div class="awaiting-box">
+                    Select a synthetic SNF claim on the left and click <strong>Run CMS Policy &amp; Evidence Audit</strong> to inspect the regulatory breakdown and human verification workflow.
+                </div>
+            `;
+        }
+
+        runAuditBtn.addEventListener("click", () => {
+            const c = claims[selectedIndex];
+            gateStatusEl.textContent = "Hold: Human Sign-Off Required";
+            gateStatusEl.className = "panel-status hold";
+            runAuditBtn.textContent = "Re-Run CMS Policy & Evidence Audit";
+
+            auditOutputEl.innerHTML = `
+                <div class="audit-steps">
+                    <div class="step-card">
+                        <div class="step-title">Step 1 &bull; Applicable CMS Regulatory Citation</div>
+                        <p>${c.citation}</p>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-title">Step 2 &bull; Denial Defensibility &amp; Evidence Audit</div>
+                        <ul>${c.defensibility.map(item => `<li>${item}</li>`).join("")}</ul>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-title">Step 3 &bull; Verified Chart Attachments Mapped</div>
+                        <ul>${c.attachments.map(item => `<li>${item}</li>`).join("")}</ul>
+                    </div>
+                    <div class="gate-box">
+                        <div class="gate-title">&#9888; Mandatory Human-in-the-Loop Gate (Auto-Submission Blocked)</div>
+                        <p class="gate-desc">DenyVerify strictly prohibits autonomous AI claim or appeal submission. A licensed clinician or certified auditor must verify chart accuracy before unlocking the appeal packet.</p>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="attest-check">
+                            <span>I attest as a human reviewer/clinician that I have verified the underlying SNF clinical record and authorize generating the Level-1 Redetermination Packet.</span>
+                        </label>
+                        <button class="btn-approve" id="approve-btn" disabled>Approve &amp; Generate Clinician-Signed Appeal Packet</button>
+                        <div id="approved-msg"></div>
+                    </div>
+                </div>
+            `;
+
+            const attestCheck = document.getElementById("attest-check");
+            const approveBtn = document.getElementById("approve-btn");
+            const approvedMsg = document.getElementById("approved-msg");
+
+            attestCheck.addEventListener("change", () => {
+                approveBtn.disabled = !attestCheck.checked;
+            });
+
+            approveBtn.addEventListener("click", () => {
+                gateStatusEl.textContent = "Signed & Ready";
+                gateStatusEl.className = "panel-status ready";
+                approveBtn.disabled = true;
+                attestCheck.disabled = true;
+                approvedMsg.innerHTML = `
+                    <div class="approved-banner">
+                        &#10004; Clinician attestation logged for ${c.id}. Level-1 Redetermination Packet unlocked and ready for human-authorized submission.
+                    </div>
+                `;
+            });
+        });
+
+        renderClaims();
+        renderPreview();
+    </script>
 </body>
 </html>
-
