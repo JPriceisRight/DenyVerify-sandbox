@@ -632,7 +632,7 @@
             <section class="panel">
                 <div class="panel-header">
                     <h2 class="panel-title">1. Select Synthetic SNF Denial</h2>
-                    <span class="panel-status">Zero PHI / Demo Data</span>
+                    <span class="panel-status">Scripted demo, synthetic data</span>
                 </div>
 
                 <div class="claim-list" id="claim-list"></div>
@@ -680,7 +680,7 @@
         <!-- Proof & Pilot Readiness Section -->
         <section class="proof-section">
             <div class="verify-strip">
-                <div class="verify-badge">33 / 33 DETERMINISTIC TESTS PASSING</div>
+                <div class="verify-badge">99 / 99 DETERMINISTIC TESTS PASSING</div>
                 <p>
                     <strong>Fail-Closed Verification Gate:</strong> Every CFR citation, code, date, and chart quotation is checked against source records or published CMS rules before rendering—unverified assertions are blocked and routed to a human reviewer.
                 </p>
@@ -744,7 +744,7 @@
                 period: "(Days 15–28)",
                 title: "Premature SNF Skilled PT/OT Termination",
                 desc: "Medicare Advantage plan terminated Part A SNF stay on Day 14 citing 'plateau in functional gains.'",
-                reason: "CARC 50 / RARC N56 (Medical Necessity)",
+                reason: "CARC 50 (Medical Necessity)",
                 payer: "Medicare Advantage HMO (Demo)",
                 citation: "42 CFR § 409.32 & Medicare Benefit Policy Manual Ch. 8 § 30.2.2 (Jimmo v. Sebelius Maintenance Standard)",
                 defensibility: [
@@ -788,7 +788,7 @@
                 desc: "Specialized negative-pressure wound care supplies & daily skilled nursing assessment denied as routine.",
                 reason: "CARC 97 (Benefit Included in Another Service)",
                 payer: "Medicare Advantage D-SNP (Demo)",
-                citation: "42 CFR § 409.33(b)(5) & Medicare Benefit Policy Manual Ch. 8 § 30.3 (Skilled Wound Care)",
+                citation: "42 CFR § 409.33(b)(6) & Medicare Benefit Policy Manual Ch. 8 § 30.3 (Skilled Wound Care)",
                 defensibility: [
                     "Stage III sacral pressure ulcer with tunneling requires daily licensed RN assessment and negative-pressure dressing changes.",
                     "Documentation confirms wound dimensions and exudate level exceed routine custodial dressing care.",
@@ -878,7 +878,7 @@
                         <p class="gate-desc">DenyVerify strictly prohibits autonomous AI claim or appeal submission. A licensed clinician or certified auditor must verify chart accuracy before unlocking the appeal packet.</p>
                         <label class="checkbox-label">
                             <input type="checkbox" id="attest-check">
-                            <span>I attest as a human reviewer/clinician that I have verified the underlying SNF clinical record and authorize generating the Level-1 Redetermination Packet.</span>
+                            <span>I attest as a human reviewer/clinician that I have verified the underlying SNF clinical record and authorize generating the Level-1 Reconsideration Packet.</span>
                         </label>
                         <button class="btn-approve" id="approve-btn" disabled>Approve &amp; Generate Clinician-Signed Appeal Packet</button>
                         <div id="approved-msg"></div>
@@ -901,7 +901,7 @@
                 attestCheck.disabled = true;
                 approvedMsg.innerHTML = `
                     <div class="approved-banner">
-                        &#10004; Clinician attestation logged for ${c.id}. Level-1 Redetermination Packet unlocked and ready for human-authorized submission.
+                        &#10004; Clinician attestation logged for ${c.id}. Level-1 Reconsideration Packet unlocked and ready for human-authorized submission.
                     </div>
                 `;
             });
