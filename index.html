@@ -447,6 +447,38 @@
             font-weight: 600;
         }
 
+        /* Live gate */
+        .live-gate { margin-top: 1.5rem; }
+        .live-gate[hidden] { display: none; }
+        .live-gate label { display: block; font-size: 0.8rem; color: var(--text-muted); margin: 1rem 0 0.35rem; }
+        .live-gate select, .live-gate textarea {
+            width: 100%; background: var(--bg-obsidian); color: var(--text-main); font-size: 1rem;
+            border: 1px solid var(--border-teal); border-radius: 8px; padding: 0.7rem 0.8rem;
+        }
+        .live-gate textarea { min-height: 4.5rem; resize: vertical; }
+        .live-gate :focus-visible { outline: 2px solid var(--tiffany); outline-offset: 2px; }
+        .lg-intro, .lg-note { color: var(--text-muted); font-size: 0.9rem; }
+        .lg-note { font-size: 0.8rem; margin-top: 0.4rem; }
+        .lg-evidence { border-left: 3px solid var(--tiffany); padding: 0.5rem 0.9rem; margin-top: 0.75rem; }
+        .lg-samples { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.35rem 0 0; }
+        .lg-samples button {
+            background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-teal);
+            border-radius: 8px; padding: 0.65rem 0.8rem; font-size: 0.84rem; text-align: left; cursor: pointer;
+        }
+        .lg-samples button:hover { border-color: var(--tiffany); }
+        .live-gate .btn-primary { margin-top: 1rem; }
+        .live-gate .btn-primary:disabled { opacity: 0.5; cursor: wait; }
+        .lg-result { margin-top: 1rem; border: 1px solid; border-radius: 10px; padding: 0.9rem 1.1rem; }
+        .lg-result:empty { display: none; }
+        .lg-result strong { display: block; margin-bottom: 0.2rem; }
+        .lg-result p { color: var(--text-main); font-size: 0.9rem; }
+        .lg-BLOCKED { border-color: #ff7b72; background: rgba(255, 123, 114, 0.1); }
+        .lg-BLOCKED strong { color: #ff7b72; }
+        .lg-NEEDS_HUMAN { border-color: var(--amber); background: var(--amber-dim); }
+        .lg-NEEDS_HUMAN strong { color: var(--amber); }
+        .lg-VERIFIED { border-color: var(--emerald); background: rgba(46, 204, 113, 0.1); }
+        .lg-VERIFIED strong { color: var(--emerald); }
+
         /* Proof & Pilot Readiness Section */
         .proof-section {
             margin-top: 2.25rem;
@@ -677,6 +709,25 @@
             </section>
         </main>
 
+        <!-- Live gate: runs the real verification code on our server. Hidden until it answers. -->
+        <section class="panel live-gate" id="live-gate" hidden>
+            <div class="panel-header">
+                <h2 class="panel-title">3. Try to Fool the Real Gate</h2>
+                <span class="panel-status ready">Live, synthetic data</span>
+            </div>
+            <p class="lg-intro">Write a sentence for the appeal letter. Our actual verification code checks it against the evidence.</p>
+            <label for="lg-evidence">Evidence the sentence relies on</label>
+            <select id="lg-evidence"></select>
+            <p class="lg-evidence" id="lg-quote"></p>
+            <label for="lg-sentence">Your sentence</label>
+            <textarea id="lg-sentence" maxlength="300"></textarea>
+            <p class="lg-note">Do not type real patient information.</p>
+            <label>Or try one of these</label>
+            <div class="lg-samples" id="lg-samples"></div>
+            <button class="btn-primary" id="lg-check">Check This Sentence</button>
+            <div class="lg-result" id="lg-result" role="status" aria-live="polite"></div>
+        </section>
+
         <!-- Proof & Pilot Readiness Section -->
         <section class="proof-section">
             <div class="verify-strip">
@@ -804,6 +855,9 @@
 
         let selectedIndex = 0;
 
+        // Address of the live gate service. Empty = section 3 stays hidden.
+        const GATE_API = "";
+
         const claimListEl = document.getElementById("claim-list");
         const runAuditBtn = document.getElementById("run-audit-btn");
         const auditOutputEl = document.getElementById("audit-output");
@@ -829,6 +883,7 @@
                     renderClaims();
                     renderPreview();
                     resetAuditOutput();
+                    renderGate();
                 });
                 claimListEl.appendChild(card);
             });
@@ -906,6 +961,89 @@
                 `;
             });
         });
+
+        // ---------- live gate ----------
+        const lg = id => document.getElementById("lg-" + id);
+        const VERDICTS = { BLOCKED: "Blocked", NEEDS_HUMAN: "Held for a human", VERIFIED: "Verified" };
+        const localTest = ["localhost", "127.0.0.1"].includes(location.hostname);
+        const gateApi = localTest ? "http://127.0.0.1:8080" : GATE_API;
+        let gateClaims = null;
+        let gateRun = 0;
+
+        function showVerdict(verdict, title, reasons) {
+            const box = lg("result");
+            box.className = "lg-result lg-" + verdict;
+            const head = document.createElement("strong");
+            head.textContent = title;
+            box.replaceChildren(head, ...reasons.map(text => {
+                const p = document.createElement("p");
+                p.textContent = text;
+                return p;
+            }));
+        }
+
+        function clearVerdict() {
+            gateRun++;
+            lg("result").replaceChildren();
+        }
+
+        function renderGate() {
+            const claim = gateClaims && gateClaims.find(c => c.id === claims[selectedIndex].id);
+            document.getElementById("live-gate").hidden = !claim;
+            if (!claim) return;
+            const showQuote = () => {
+                lg("quote").textContent = claim.evidence.find(e => e.id === lg("evidence").value).quote + ".";
+            };
+            lg("evidence").replaceChildren(...claim.evidence.map(e => new Option(`${e.label}: ${e.quote.slice(0, 60)}`, e.id)));
+            lg("evidence").onchange = () => { showQuote(); clearVerdict(); };
+            lg("samples").replaceChildren(...claim.samples.map(sample => {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.textContent = sample.sentence;
+                b.onclick = () => {
+                    lg("evidence").value = sample.evidence_id;
+                    showQuote();
+                    lg("sentence").value = sample.sentence;
+                    checkSentence();
+                };
+                return b;
+            }));
+            lg("sentence").value = "";
+            showQuote();
+            clearVerdict();
+        }
+
+        async function checkSentence() {
+            const sentence = lg("sentence").value;
+            if (!sentence.trim()) { lg("sentence").focus(); return; }
+            clearVerdict();
+            const run = gateRun;
+            lg("check").disabled = true;
+            try {
+                const res = await fetch(gateApi + "/v1/check", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ claim_id: claims[selectedIndex].id, evidence_id: lg("evidence").value, sentence })
+                });
+                if (!res.ok) throw new Error(res.status);
+                const out = await res.json();
+                if (run === gateRun) showVerdict(out.verdict, VERDICTS[out.verdict], out.reasons);
+            } catch {
+                if (run === gateRun) showVerdict("BLOCKED", "Not checked", ["The gate could not be reached. Anything unchecked is treated as blocked. Try again."]);
+            } finally {
+                lg("check").disabled = false;
+            }
+        }
+
+        lg("check").addEventListener("click", checkSentence);
+        lg("sentence").addEventListener("input", clearVerdict);
+
+        if (gateApi) {
+            fetch(gateApi + "/v1/claims")
+                .then(res => res.json())
+                .then(data => { gateClaims = data.claims; renderGate(); })
+                .catch(() => {});
+        }
 
         renderClaims();
         renderPreview();
