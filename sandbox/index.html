@@ -156,7 +156,7 @@
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 1.5rem;
-            align-items: start;
+            align-items: stretch;
         }
 
         @media (max-width: 900px) {
@@ -447,6 +447,74 @@
             font-weight: 600;
         }
 
+        /* Right column: audit panel, then the test count filling the rest */
+        .right-col {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        .test-box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 0.9rem;
+            padding: 2rem 1.25rem;
+            background: var(--bg-panel);
+            border: 1px solid rgba(46, 204, 113, 0.45);
+            border-radius: 14px;
+            box-shadow: 0 0 28px rgba(46, 204, 113, 0.14), inset 0 0 40px rgba(46, 204, 113, 0.05);
+        }
+        .test-label {
+            color: var(--emerald);
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+        }
+        .test-num {
+            color: #39ff88;
+            font-size: clamp(4.5rem, 9vw, 7rem);
+            font-weight: 800;
+            line-height: 1;
+            text-shadow: 0 0 18px rgba(57, 255, 136, 0.55), 0 0 44px rgba(57, 255, 136, 0.25);
+        }
+        .test-of {
+            color: var(--text-main);
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+        .test-history {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.6rem;
+            margin-top: 0.8rem;
+            list-style: none;
+            padding: 0;
+        }
+        .test-history li {
+            min-width: 5rem;
+            padding: 0.55rem 0.7rem;
+            border: 1px solid var(--border-teal);
+            border-radius: 9px;
+            color: var(--text-muted);
+            font-size: 0.72rem;
+        }
+        .test-history b {
+            display: block;
+            color: var(--emerald);
+            font-size: 1.35rem;
+        }
+        .test-history li:last-child {
+            border-color: var(--emerald);
+        }
+        .test-note {
+            color: var(--text-muted);
+            font-size: 0.82rem;
+        }
+
         /* Proof & Pilot Readiness Section */
         .proof-section {
             margin-top: 2.25rem;
@@ -663,6 +731,7 @@
             </section>
 
             <!-- Right Panel: Regulatory Audit & Human Sign-Off Gate -->
+            <div class="right-col">
             <section class="panel">
                 <div class="panel-header">
                     <h2 class="panel-title">2. Regulatory Audit &amp; Human Sign-Off Gate</h2>
@@ -675,12 +744,25 @@
                     </div>
                 </div>
             </section>
+
+            <section class="test-box" aria-label="Test results">
+                <div class="test-label">VERIFICATION GATE TESTS</div>
+                <div class="test-num">519</div>
+                <div class="test-of">out of 519 passed</div>
+                <ul class="test-history">
+                    <li><b>33</b>Sep 30</li>
+                    <li><b>184</b>Dec 23</li>
+                    <li><b>439</b>Dec 26</li>
+                    <li><b>519</b>Latest</li>
+                </ul>
+                <div class="test-note">Synthetic data only. Testing is ongoing.</div>
+            </section>
+            </div>
         </main>
 
         <!-- Proof & Pilot Readiness Section -->
         <section class="proof-section">
             <div class="verify-strip">
-                <div class="verify-badge">439 / 439 DETERMINISTIC TESTS PASSING</div>
                 <p>
                     <strong>Fail-Closed Verification Gate:</strong> Every CFR citation, code, date, and chart quotation is checked against source records or published CMS rules before rendering—unverified assertions are blocked and routed to a human reviewer.
                 </p>
